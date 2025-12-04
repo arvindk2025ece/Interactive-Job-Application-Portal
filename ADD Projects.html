@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interactive Job Application Portal (Frontend Only)</title>
+  <style>
+    /* --- Basic reset & fonts --- */
+    :root{
+      --bg: radial-gradient(circle at top left,#1d2433 0%,#020617 45%,#020617 100%);
+      --card: rgba(15,23,42,0.96);
+      --muted: #9ca3af;
+      --primary: #6366f1;
+      --accent: #22d3ee;
+      --success: #4ade80;
+      --danger: #ef4444;
+      --glass: rgba(15,23,42,0.9);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(59,130,246,0.45) 0, transparent 45%),
+        radial-gradient(circle at 100% 100%, rgba(244,63,94,0.4) 0, transparent 50%),
+        var(--bg);
+      color:#f9fafb;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:24px;
+    }
+
+    /* --- Layout --- */
+    .container{
+      max-width:1100px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:20px;
+      align-items:start;
+    }
+    header{
+      grid-column:1/-1;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:6px;
+    }
+    h1{font-size:20px;margin:0}
+    .sub{color:var(--muted);font-size:13px}
+
+    /* --- Search & filters --- */
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .search{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      background:linear-gradient(135deg,#020617,#111827);
+      padding:6px 10px;
+      border-radius:999px;
+      box-shadow:0 6px 18px rgba(0,0,0,0.5);
+      border:1px solid rgba(148,163,184,0.5);
+    }
+    .search input, .filter select{
+      border:0;
+      outline:none;
+      font-size:14px;
+      background:transparent;
+      color:#e5e7eb;
+    }
+    .search input::placeholder{color:rgba(156,163,175,0.9)}
+    .filter select{
+      padding:6px;
+      border-radius:999px;
+      background:linear-gradient(135deg,#020617,#1e293b);
+      border:1px solid rgba(148,163,184,0.7);
+      color:#e5e7eb;
+      box-shadow:0 6px 18px rgba(0,0,0,0.5);
+    }
+
+    /* --- Shiny toggles (visual only) --- */
+    .toggles-row{
+      display:flex;
+      gap:10px;
+      margin-top:6px;
+      font-size:11px;
+      color:var(--muted);
+    }
+    .toggle-wrapper{
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    .switch{
+      position:relative;
+      display:inline-block;
+      width:40px;
+      height:22px;
+    }
+    .switch input{
+      opacity:0;
+      width:0;
+      height:0;
+    }
+    .slider{
+      position:absolute;
+      inset:0;
+      cursor:pointer;
+      background:linear-gradient(135deg,#020617,#111827);
+      border-radius:999px;
+      box-shadow:0 0 0 1px rgba(148,163,184,0.8),0 0 10px rgba(15,23,42,0.8);
+      transition:.25s;
+      overflow:hidden;
+    }
+    .slider::before{
+      content:"";
+      position:absolute;
+      height:18px;
+      width:18px;
+      left:3px;
+      top:2px;
+      border-radius:50%;
+      background:radial-gradient(circle at 30% 30%,#f9fafb,#9ca3af);
+      box-shadow:0 0 8px rgba(148,163,248,0.9);
+      transition:.25s;
+    }
+    .slider::after{
+      content:"";
+      position:absolute;
+      inset:-80%;
+      background:conic-gradient(from 0deg,#22d3ee,#a855f7,#f97316,#22d3ee);
+      opacity:0;
+      transition:.35s;
+    }
+    .switch input:checked + .slider{
+      background:linear-gradient(135deg,#22c55e,#22d3ee);
+      box-shadow:0 0 16px rgba(56,189,248,0.9);
+    }
+    .switch input:checked + .slider::before{
+      transform:translateX(16px);
+      box-shadow:0 0 14px rgba(52,211,153,0.9);
+    }
+    .switch input:checked + .slider::after{
+      opacity:0.6;
+    }
+
+    /* --- Job list --- */
+    .job-list{
+      display:grid;
+      grid-template-columns: repeat(auto-fill,minmax(260px,1fr));
+      gap:16px;
+    }
+    .job-card{
+      background:linear-gradient(145deg,#020617,#111827);
+      border-radius:14px;
+      padding:14px;
+      box-shadow:0 10px 26px rgba(0,0,0,0.8);
+      transition:transform .14s ease, box-shadow .14s ease, border .14s ease;
+      cursor:pointer;
+      border:1px solid rgba(55,65,81,0.8);
+    }
+    .job-card:hover{
+      transform:translateY(-6px);
+      box-shadow:0 16px 36px rgba(0,0,0,0.9);
+      border-color:rgba(129,140,248,0.9);
+    }
+    .job-title{font-weight:600;color:#f9fafb}
+    .job-company{color:var(--muted);font-size:13px;margin-top:4px}
+    .chip{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      margin-top:8px;
+      background:linear-gradient(135deg,#22d3ee,#6366f1);
+      color:#020617;
+      box-shadow:0 0 10px rgba(56,189,248,0.7);
+    }
+
+    /* --- Right panel (details + form) --- */
+    .panel{
+      background:linear-gradient(145deg,#020617,#020617);
+      border-radius:16px;
+      padding:16px;
+      box-shadow:0 18px 40px rgba(0,0,0,0.9);
+      position:sticky;
+      top:24px;
+      border:1px solid rgba(55,65,81,0.9);
+    }
+    .meta{color:var(--muted);font-size:13px;margin-bottom:8px}
+    .detail-list{margin:12px 0;padding:0;list-style:none;color:#f9fafb}
+    .detail-list li{margin:6px 0;font-size:14px}
+
+    /* --- Form --- */
+    form{display:grid;gap:8px}
+    label{font-size:13px;color:var(--muted)}
+    input[type="text"], input[type="email"], input[type="tel"], select, textarea{
+      width:100%;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid #4b5563;
+      background:#020617;
+      font-size:14px;
+      color:#f9fafb;
+    }
+    input::placeholder, textarea::placeholder{color:rgba(156,163,175,0.9)}
+    textarea{min-height:84px; resize:vertical}
+    .row{display:flex;gap:8px}
+
+    .btn{
+      display:inline-block;
+      padding:10px 14px;
+      border-radius:999px;
+      border:0;
+      background:linear-gradient(135deg,#22c55e,#22d3ee);
+      color:#020617;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow:0 12px 28px rgba(34,197,94,0.7);
+      transition:transform .12s ease, box-shadow .12s ease;
+    }
+    .btn:hover{
+      transform:translateY(-1px);
+      box-shadow:0 16px 34px rgba(34,197,94,0.85);
+    }
+    .btn.secondary{
+      background:linear-gradient(135deg,#020617,#111827);
+      color:#e5e7eb;
+      box-shadow:0 8px 20px rgba(0,0,0,0.7);
+    }
+    .btn.danger{
+      background:linear-gradient(135deg,#ef4444,#f97316);
+      color:#fef2f2;
+      box-shadow:0 10px 26px rgba(248,113,113,0.85);
+    }
+
+    .small{font-size:13px;color:var(--muted)}
+
+    /* --- Toast --- */
+    .toast{
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:28px;
+      background:#16a34a;
+      color:white;
+      padding:10px 16px;
+      border-radius:999px;
+      box-shadow:0 10px 26px rgba(22,163,74,0.8);
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .25s, transform .25s;
+    }
+    .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px); pointer-events:auto;}
+
+    /* --- Responsive --- */
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr; padding-bottom:80px}
+      .panel{position:relative; top:0}
+      header{flex-direction:column; align-items:flex-start; gap:6px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div>
+        <h1>Interactive Job Application Portal</h1>
+        <div class="sub">Frontend-only demonstration — HTML · CSS · JavaScript</div>
+
+        <!-- Shiny visual toggles, no JS, features unchanged -->
+        <div class="toggles-row">
+          <div class="toggle-wrapper">
+            <label class="switch">
+              <input type="checkbox" checked aria-hidden="true">
+              <span class="slider"></span>
+            </label>
+            <span>Vibrant mode</span>
+          </div>
+          <div class="toggle-wrapper">
+            <label class="switch">
+              <input type="checkbox" aria-hidden="true">
+              <span class="slider"></span>
+            </label>
+            <span>Glow cards</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <div class="search" title="Search jobs">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" style="opacity:.8">
+            <path d="m21 21-4.35-4.35" stroke="#e5e7eb" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="11" cy="11" r="6" stroke="#e5e7eb" stroke-linecap="round" stroke-linejoin="round"></circle>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search by title, company or skill" aria-label="Search jobs">
+        </div>
+        <div class="filter">
+          <select id="filterSelect" aria-label="Filter by experience">
+            <option value="all">All experience</option>
+            <option value="fresher">Fresher</option>
+            <option value="1-3">1-3 years</option>
+            <option value="3+">3+ years</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Job Cards -->
+    <section aria-label="Job listings" id="jobsColumn">
+      <div class="job-list" id="jobList"></div>
+    </section>
+
+    <!-- Right panel: job details + application form -->
+    <aside class="panel" aria-label="Job details and application">
+      <div id="noSelection">
+        <div class="meta">Select a job to view details and apply</div>
+        <div style="padding:8px;border-radius:12px;background:linear-gradient(180deg,#020617, #020617);box-shadow:0 4px 12px rgba(0,0,0,0.5)">
+          <div class="small">You can search jobs, view description, and submit an application using the form below.</div>
+        </div>
+      </div>
+
+      <div id="jobDetails" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div id="detailTitle" class="job-title" style="font-size:16px"></div>
+            <div id="detailCompany" class="job-company"></div>
+            <div id="detailLocation" class="small" style="margin-top:6px"></div>
+          </div>
+          <div id="detailType" class="chip">Full-time</div>
+        </div>
+
+        <ul class="detail-list" id="detailList">
+          <!-- dynamic -->
+        </ul>
+
+        <hr style="border:0;border-top:1px solid #374151;margin:10px 0">
+
+        <div><strong>Apply for this role</strong></div>
+        <form id="applyForm" novalidate>
+          <input type="hidden" id="applyJobId">
+          <label for="name">Full name</label>
+          <input type="text" id="name" placeholder="e.g. John Doe" required>
+
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="example@mail.com" required>
+
+          <div class="row">
+            <div style="flex:1">
+              <label for="phone">Phone</label>
+              <input type="tel" id="phone" placeholder="+91 98765 43210" required>
+            </div>
+            <div style="width:120px">
+              <label for="exp">Experience</label>
+              <select id="exp" required>
+                <option value="">Select</option>
+                <option value="fresher">Fresher</option>
+                <option value="1-3">1-3 years</option>
+                <option value="3+">3+ years</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="edu">Highest Education</label>
+          <input type="text" id="edu" placeholder="e.g. B.E. Computer Science" required>
+
+          <label for="skills">Key skills (comma separated)</label>
+          <input type="text" id="skills" placeholder="JavaScript, HTML, CSS" required>
+
+          <label for="resume">Resume (optional) — file preview stored only in browser</label>
+          <input type="file" id="resume" accept=".pdf,.doc,.docx">
+
+          <label for="resumeUrl">Or paste resume link (Google Drive / GitHub / personal)</label>
+          <input type="text" id="resumeUrl" placeholder="https://">
+
+          <label for="cover">Short cover note (optional)</label>
+          <textarea id="cover" placeholder="A short 1-2 line note about why you fit"></textarea>
+
+          <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+            <button type="submit" class="btn">Submit Application</button>
+            <button type="button" id="resetBtn" class="btn secondary">Reset Form</button>
+            <div style="margin-left:auto" class="small" id="appliedCount"></div>
+          </div>
+        </form>
+
+        <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+          <strong>Note:</strong> This is a frontend-only demo — no server-side upload. Applications are saved to your browser's storage for demo purposes.
+        </div>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast">Saved</div>
+  </div>
+
+  <script>
+    /***********************
+     * Sample job data
+     ***********************/
+    const sampleJobs = [
+      {
+        id: "j1",
+        title: "Frontend Developer (React)",
+        company: "BrightTech Solutions",
+        location: "Remote / Bengaluru",
+        type: "Full-time",
+        salary: "₹4,00,000 - ₹7,00,000 PA",
+        exp: "1-3",
+        skills: ["JavaScript","React","HTML","CSS"],
+        desc: "Build and maintain the web product UI using React. Collaborate with designers and backend engineers."
+      },
+      {
+        id: "j2",
+        title: "UI/UX Designer",
+        company: "PixelHive",
+        location: "Chennai, India",
+        type: "Full-time",
+        salary: "₹3,00,000 - ₹5,50,000 PA",
+        exp: "fresher",
+        skills: ["Figma","UX research","Prototyping"],
+        desc: "Design delightful user interfaces and prototypes for web and mobile products."
+      },
+      {
+        id: "j3",
+        title: "Junior JavaScript Developer",
+        company: "Astra Labs",
+        location: "Hyderabad",
+        type: "Intern/Contract",
+        salary: "₹2,00,000 - ₹3,50,000 PA",
+        exp: "fresher",
+        skills: ["JavaScript","DOM","AJAX"],
+        desc: "Support frontend development tasks and small feature implementations."
+      },
+      {
+        id: "j4",
+        title: "Full Stack (MERN) Developer",
+        company: "NovaWorks",
+        location: "Pune",
+        type: "Full-time",
+        salary: "₹6,00,000 - ₹10,00,000 PA",
+        exp: "3+",
+        skills: ["Node.js","Express","React","MongoDB"],
+        desc: "Work on full product features. (Frontend demo only — backend not provided in this project.)"
+      }
+    ];
+
+    /***********************
+     * Utilities & UI refs
+     ***********************/
+    const jobListEl = document.getElementById('jobList');
+    const searchInput = document.getElementById('searchInput');
+    const filterSelect = document.getElementById('filterSelect');
+
+    const noSel = document.getElementById('noSelection');
+    const jobDetails = document.getElementById('jobDetails');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailCompany = document.getElementById('detailCompany');
+    const detailLocation = document.getElementById('detailLocation');
+    const detailType = document.getElementById('detailType');
+    const detailList = document.getElementById('detailList');
+
+    const applyForm = document.getElementById('applyForm');
+    const applyJobId = document.getElementById('applyJobId');
+    const toast = document.getElementById('toast');
+    const appliedCount = document.getElementById('appliedCount');
+
+    const storageKey = 'iadp_applications_v1';
+
+    /***********************
+     * Render job cards
+     ***********************/
+    function renderJobs(jobs){
+      jobListEl.innerHTML = '';
+      if(!jobs.length){
+        jobListEl.innerHTML = '<div style="padding:20px;color:var(--muted)">No jobs found.</div>';
+        return;
+      }
+      jobs.forEach(job => {
+        const card = document.createElement('article');
+        card.className = 'job-card';
+        card.tabIndex = 0;
+        card.innerHTML = `
+          <div class="job-title">${escapeHtml(job.title)}</div>
+          <div class="job-company">${escapeHtml(job.company)}</div>
+          <div style="margin-top:8px;color:var(--muted);font-size:13px">${escapeHtml(job.location)} · ${escapeHtml(job.exp)}</div>
+          <div class="chip" style="margin-top:10px">${escapeHtml(job.type)}</div>
+        `;
+        card.addEventListener('click', ()=> selectJob(job.id));
+        card.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') selectJob(job.id); });
+        jobListEl.appendChild(card);
+      });
+    }
+
+    /***********************
+     * Select job and show details
+     ***********************/
+    let currentJob = null;
+    function selectJob(id){
+      const job = sampleJobs.find(j => j.id === id);
+      if(!job) return;
+      currentJob = job;
+      noSel.style.display = 'none';
+      jobDetails.style.display = 'block';
+      detailTitle.textContent = job.title;
+      detailCompany.textContent = job.company;
+      detailLocation.textContent = job.location;
+      detailType.textContent = job.type;
+
+      detailList.innerHTML = `
+        <li><strong>Salary:</strong> ${job.salary}</li>
+        <li><strong>Experience:</strong> ${job.exp}</li>
+        <li><strong>Skills required:</strong> ${job.skills.join(', ')}</li>
+        <li><strong>Description:</strong> ${escapeHtml(job.desc)}</li>
+      `;
+
+      applyJobId.value = job.id;
+
+      updateAppliedCount(job.id);
+      if(window.innerWidth < 980){
+        jobDetails.scrollIntoView({behavior:'smooth'});
+      }
+    }
+
+    /***********************
+     * Search & filter handlers
+     ***********************/
+    function filterAndRender(){
+      const q = searchInput.value.trim().toLowerCase();
+      const f = filterSelect.value;
+      const filtered = sampleJobs.filter(job => {
+        if(f !== 'all' && job.exp !== f) return false;
+        if(!q) return true;
+        const inTitle = job.title.toLowerCase().includes(q);
+        const inCompany = job.company.toLowerCase().includes(q);
+        const inSkills = job.skills.join(' ').toLowerCase().includes(q);
+        return inTitle || inCompany || inSkills;
+      });
+      renderJobs(filtered);
+    }
+
+    searchInput.addEventListener('input', debounce(filterAndRender, 240));
+    filterSelect.addEventListener('change', filterAndRender);
+
+    /***********************
+     * Form handling & validation
+     ***********************/
+    applyForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = collectFormData();
+      const errors = validate(data);
+      if(errors.length){
+        showToast(errors[0], true);
+        return;
+      }
+      saveApplication(data);
+      showToast('Application submitted ✔️');
+      applyForm.reset();
+      applyJobId.value = currentJob ? currentJob.id : '';
+      updateAppliedCount(applyJobId.value);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      applyForm.reset();
+    });
+
+    function collectFormData(){
+      const resumeInput = document.getElementById('resume');
+      const resumeFile = resumeInput.files && resumeInput.files[0] ? {
+        name: resumeInput.files[0].name,
+        size: resumeInput.files[0].size,
+        type: resumeInput.files[0].type,
+      } : null;
+
+      return {
+        id: 'app_' + Date.now(),
+        jobId: applyJobId.value || (currentJob ? currentJob.id : ''),
+        name: document.getElementById('name').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        exp: document.getElementById('exp').value,
+        edu: document.getElementById('edu').value.trim(),
+        skills: document.getElementById('skills').value.split(',').map(s=>s.trim()).filter(Boolean),
+        resumeFile,
+        resumeUrl: document.getElementById('resumeUrl').value.trim(),
+        cover: document.getElementById('cover').value.trim(),
+        submittedAt: new Date().toISOString()
+      };
+    }
+
+    function validate(d){
+      const errors = [];
+      if(!d.jobId) errors.push('Please select a job before applying.');
+      if(!d.name) errors.push('Name is required.');
+      if(!d.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) errors.push('Enter a valid email.');
+      if(!d.phone || !/^[0-9+\-\s]{7,20}$/.test(d.phone)) errors.push('Enter a valid phone number.');
+      if(!d.exp) errors.push('Select experience level.');
+      if(!d.edu) errors.push('Enter highest education.');
+      if(!d.skills || !d.skills.length) errors.push('Enter at least one skill.');
+      return errors;
+    }
+
+    /***********************
+     * Save to localStorage
+     ***********************/
+    function getApplications(){
+      try{
+        return JSON.parse(localStorage.getItem(storageKey) || '[]');
+      }catch(e){ return []; }
+    }
+    function saveApplication(app){
+      const apps = getApplications();
+      apps.push(app);
+      localStorage.setItem(storageKey, JSON.stringify(apps));
+    }
+
+    function updateAppliedCount(jobId){
+      if(!jobId){ appliedCount.textContent = ''; return; }
+      const apps = getApplications();
+      const count = apps.filter(a => a.jobId === jobId).length;
+      appliedCount.textContent = `${count} application${count===1?'':'s'} for this job`;
+    }
+
+    /***********************
+     * Toast helper
+     ***********************/
+    let toastTimer = null;
+    function showToast(text, isError = false){
+      toast.textContent = text;
+      toast.style.background = isError ? 'var(--danger)' : '#16a34a';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> toast.classList.remove('show'), 3000);
+    }
+
+    /***********************
+     * Helpers
+     ***********************/
+    function escapeHtml(str){
+      if(!str) return '';
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#39;');
+    }
+
+    function debounce(fn, ms){
+      let t;
+      return function(...args){
+        clearTimeout(t);
+        t = setTimeout(()=> fn.apply(this,args), ms);
+      }
+    }
+
+    /***********************
+     * Init
+     ***********************/
+    function init(){
+      renderJobs(sampleJobs);
+      if(sampleJobs.length) selectJob(sampleJobs[0].id);
+      updateAppliedCount(sampleJobs[0] ? sampleJobs[0].id : '');
+    }
+    init();
+
+    /***********************
+     * Accessibility shortcut
+     ***********************/
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === '/' && document.activeElement !== searchInput){
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
